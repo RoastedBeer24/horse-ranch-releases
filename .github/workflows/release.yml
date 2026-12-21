@@ -1,0 +1,26 @@
+# upload/v<판> 가지에 올라온 판 파일(release/)로 릴리스를 만들고, 그 가지를 지운다.
+# 파일은 릴리스에만 남고 main 기록에는 쌓이지 않는다. 올리는 쪽: horse-ranch 의 scripts/publish-release.sh
+name: release
+on:
+  push:
+    branches: ["upload/**"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 릴리스 만들기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ver="$(jq -r .version release/manifest.json)"
+          notes="$(jq -r '.notes // ""' release/manifest.json)"
+          [ "upload/v$ver" = "$GITHUB_REF_NAME" ] || { echo "가지 이름과 판이 다르다"; exit 1; }
+          if gh release view "v$ver" >/dev/null 2>&1; then echo "v$ver 이 이미 있다"; exit 1; fi
+          gh release create "v$ver" release/* --target main --title "$ver" --notes "$notes" --latest
+      - name: 올린 가지 지우기
+        if: always()
+        run: git push origin --delete "$GITHUB_REF_NAME"
