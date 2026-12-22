@@ -1,0 +1,54 @@
+# Windows 실기 시험. 릴리스의 실제 ranch.exe(엔진 묶음)와 ranch.pck(게임 묶음)를 windows-latest 에서 띄워 본다.
+#   처음 설치: 두 묶음을 한 폴더에 풀고 헤드리스로 새 목장 → 몇 주 → 출주·패독·중계 → 결과. SCRIPT ERROR 가 없어야 한다
+#   스크린샷: 창 모드로 띄워 찍는다(되면. 실패해도 작업은 실패로 치지 않는다)
+#   업데이트: 한 판 이전 판을 깔고 시험용 판 목록(엔진 판만 일부러 다르게)으로 엔진 묶음 + 패치를 받아
+#             다시 시작 때 엔진을 갈아 끼우고, 판이 올랐는지·.old 가 치워졌는지 본다
+# 릴리스는 release.yml 이 GITHUB_TOKEN 으로 만들어 release 이벤트가 생기지 않으므로, release.yml 이 이 작업을 workflow_dispatch 로 부른다.
+# 손으로 만든 릴리스는 release: published 로 돈다. 단계는 .github/windows-test/run.ps1.
+name: windows-test
+run-name: "Windows 시험 ${{ inputs.version || github.event.release.tag_name }}"
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "시험할 판(v0.10.0 꼴, latest 면 최신 릴리스)"
+        default: latest
+        required: true
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET: ${{ inputs.version || github.event.release.tag_name }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: 판 정하기와 묶음 받기
+        id: prepare
+        run: ./.github/windows-test/run.ps1 prepare
+      - name: 처음 설치 시험(헤드리스)
+        id: install
+        run: ./.github/windows-test/run.ps1 install
+      - name: 업데이트·엔진 교체 시험
+        id: update
+        if: always() && steps.prepare.outcome == 'success'
+        run: ./.github/windows-test/run.ps1 update
+      - name: 스크린샷(창 모드, 되면)
+        if: always() && steps.prepare.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 10
+        run: ./.github/windows-test/run.ps1 shots
+      - name: 로그와 스크린샷 올리기
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-test-${{ inputs.version || github.event.release.tag_name }}
+          path: wt/out
+          if-no-files-found: warn

@@ -6,6 +6,7 @@ on:
     branches: ["upload/**"]
 permissions:
   contents: write
+  actions: write
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -21,6 +22,13 @@ jobs:
           [ "upload/v$ver" = "$GITHUB_REF_NAME" ] || { echo "가지 이름과 판이 다르다"; exit 1; }
           if gh release view "v$ver" >/dev/null 2>&1; then echo "v$ver 이 이미 있다"; exit 1; fi
           gh release create "v$ver" release/* --target main --title "$ver" --notes "$notes" --latest
+      - name: Windows 실기 시험 부르기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # GITHUB_TOKEN 으로 만든 릴리스는 release 이벤트를 일으키지 않아 직접 부른다(windows-test.yml).
+          ver="$(jq -r .version release/manifest.json)"
+          gh workflow run windows-test.yml --ref main -f version="v$ver" || echo "Windows 시험을 부르지 못했다"
       - name: 올린 가지 지우기
         if: always()
         run: git push origin --delete "$GITHUB_REF_NAME"
