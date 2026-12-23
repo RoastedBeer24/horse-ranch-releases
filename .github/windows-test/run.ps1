@@ -14,7 +14,7 @@ $Out = Join-Path $Work 'out'
 New-Item -ItemType Directory -Force $Work, $Out | Out-Null
 
 # 새 목장을 만들고 몇 주 넘긴 뒤 출주 → 패독(0.10.0부터, '출발') → 중계 → 결과 확인 → 상태.
-$NewRanch = 'wait:1;state;click:새 목장;click:칸1;click:지역:jp;click:다음;click:다음;click:다음;click:목장을 연다;wait:0.5;click:안내 끄기;call:skip:24;call:enter;click:다음 주 ▶;wait:0.5;click:출발;wait:6;call:skip;wait:1;click:확인;wait:0.5;state'
+$NewRanch = 'wait:1;state;click:새 목장;click:칸1;click:지역:jp;click:다음;click:다음;click:다음;click:목장을 연다;wait:0.5;click:안내 끄기;call:skip:24;call:enter;click:다음 주 ▶;wait:0.5;click:출발;wait:6;call:skip;wait:1;click:확인;wait:0.5;click?:나중에;wait:0.5;click?:나중에;wait:0.5;state'
 # 시험 실패로 치는 줄
 $BadPattern = 'SCRIPT ERROR|Parse Error|Failed loading|Cannot open|TEST 단추를 못 찾았다|TEST 모르는 단계|TEST 이 장면에는 test_call 이 없다'
 
